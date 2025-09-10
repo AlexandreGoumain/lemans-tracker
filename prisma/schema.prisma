@@ -1,0 +1,109 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Race {
+  id        String   @id @default(cuid())
+  name      String
+  trackName String?
+  weather   String?
+  teamName  String?
+  startTime DateTime?
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  forecasts Forecast[]
+  liveData  LiveData[]
+  tireMgmt  TireMgmt[]
+  pilots    Pilot[]
+
+  @@map("races")
+}
+
+model Forecast {
+  id               String @id @default(cuid())
+  raceId           String
+  pilote           String
+  role             String // Qualification, Relais, Sprint, Finale
+  stint            Int
+  actions          String // Ravitaillement, Ravitaillement + Pneus, etc.
+  pneus            String // Neufs, Usés, Intermédiaires, Pluie
+  trainPneus       String? // Train 1, Train 2, Train 3, etc.
+  meteo            String? // Sec, Humide, Pluie légère, Pluie forte, Variable
+  tempsConducte    Int    // en minutes
+  nbTours          Int
+  tempsCumule      Int    // en minutes
+  order            Int    @default(0)
+  changementPilote String? // Nom du prochain pilote pour le stint suivant
+  
+  race Race @relation(fields: [raceId], references: [id], onDelete: Cascade)
+
+  @@map("forecasts")
+}
+
+model TireMgmt {
+  id           String @id @default(cuid())
+  raceId       String
+  trainNumber  String // Train 1, Train 2, etc.
+  typePneus    String // Dry, Wet, Medium (WEC GT3)
+  compound     String @default("Medium") // Soft, Medium, Hard pour les slicks
+  status       String @default("Neuf") // Neuf, Utilisé, Usé, Hors service
+  nbToursTotal Int    @default(0)
+  usurePercent Int    @default(0) // État en pourcentage (0-100%)
+  utiliseStints String? // Liste des stints où utilisé
+  notes        String? // Notes sur l'état
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  race Race @relation(fields: [raceId], references: [id], onDelete: Cascade)
+
+  @@map("tire_mgmt")
+}
+
+model Pilot {
+  id        String @id @default(cuid())
+  raceId    String
+  name      String
+  nickname  String? // Pseudo/surnom
+  color     String @default("#3b82f6") // Couleur d'identification du pilote
+  isActive  Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  race Race @relation(fields: [raceId], references: [id], onDelete: Cascade)
+
+  @@map("pilots")
+}
+
+model LiveData {
+  id               String  @id @default(cuid())
+  raceId           String
+  pilote           String
+  position         Int
+  tour             Int     @default(0)
+  toursAvecTrain   Int     @default(0) // Tours effectués avec le train actuel
+  trainActuel      String? // Train de pneus actuellement monté
+  etatPneus        Int     @default(100) // État des pneus en pourcentage (100 = neufs, 0 = usés)
+  tempsPiste       String? // Format: "45:23" - temps total sur piste
+  carburant        Int     @default(100) // Pourcentage
+  status           String  @default("Aux stands") // En piste, Aux stands, Sortie de piste, Accident
+  dernierChangemt  String? // Dernier changement (pneus, carburant, etc.)
+  updatedAt        DateTime @updatedAt
+
+  race Race @relation(fields: [raceId], references: [id], onDelete: Cascade)
+
+  @@map("live_data")
+}
